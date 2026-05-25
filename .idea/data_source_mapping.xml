@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project version="4">
+  <component name="DataSourcePerFileMappings">
+    <file url="file://$APPLICATION_CONFIG_DIR$/consoles/db/e9deff16-ecc7-461f-a282-7c3a5510f727/console.sql" value="e9deff16-ecc7-461f-a282-7c3a5510f727" />
+    <file url="file://$APPLICATION_CONFIG_DIR$/consoles/db/e9deff16-ecc7-461f-a282-7c3a5510f727/console_1.sql" value="e9deff16-ecc7-461f-a282-7c3a5510f727" />
+    <file url="file://$PROJECT_DIR$/parking_schema.sql" value="e9deff16-ecc7-461f-a282-7c3a5510f727" />
+  </component>
+</project>

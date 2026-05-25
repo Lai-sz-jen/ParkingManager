@@ -1,0 +1,1311 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>智慧停車場管理系統</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link
+    href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Noto+Sans+TC:wght@300;400;500;700&display=swap"
+    rel="stylesheet">
+  <style>
+    :root {
+      --bg: #0a0c0f;
+      --surface: #111418;
+      --card: #161b22;
+      --border: #21262d;
+      --accent: #00d4aa;
+      --accent2: #ff6b35;
+      --warn: #f0c040;
+      --danger: #f85149;
+      --text: #e6edf3;
+      --muted: #7d8590;
+      --mono: 'Space Mono', monospace;
+      --sans: 'Noto Sans TC', sans-serif;
+      --r: 10px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      min-height: 100vh;
+    }
+
+    /* ── 側欄 ────────────────────────────────── */
+    .layout {
+      display: flex;
+      min-height: 100vh;
+    }
+
+    .sidebar {
+      width: 220px;
+      flex-shrink: 0;
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      padding: 24px 0;
+      position: sticky;
+      top: 0;
+      height: 100vh;
+    }
+
+    .logo {
+      padding: 0 20px 24px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 16px;
+    }
+
+    .logo-icon {
+      font-size: 28px;
+    }
+
+    .logo-text {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--accent);
+      letter-spacing: 2px;
+      margin-top: 4px;
+    }
+
+    .nav-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 20px;
+      cursor: pointer;
+      font-size: 14px;
+      color: var(--muted);
+      transition: all .2s;
+      border-left: 3px solid transparent;
+    }
+
+    .nav-item:hover {
+      color: var(--text);
+      background: rgba(255, 255, 255, .04);
+    }
+
+    .nav-item.active {
+      color: var(--accent);
+      border-left-color: var(--accent);
+      background: rgba(0, 212, 170, .07);
+    }
+
+    .nav-icon {
+      font-size: 18px;
+      width: 22px;
+      text-align: center;
+    }
+
+    /* ── 主內容 ──────────────────────────────── */
+    .main {
+      flex: 1;
+      overflow: auto;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 16px 28px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface);
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+
+    .page-title {
+      font-size: 18px;
+      font-weight: 700;
+    }
+
+    .refresh-btn {
+      background: none;
+      border: 1px solid var(--border);
+      color: var(--muted);
+      padding: 6px 14px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 12px;
+      transition: all .2s;
+    }
+
+    .refresh-btn:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .content {
+      padding: 24px 28px;
+    }
+
+    /* ── 頁面切換 ────────────────────────────── */
+    .page {
+      display: none;
+    }
+
+    .page.active {
+      display: block;
+    }
+
+    /* ── 統計卡片 ────────────────────────────── */
+    .stats-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+
+    .stat-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--r);
+      padding: 20px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .stat-card::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 3px;
+    }
+
+    .stat-card.vacant::before {
+      background: var(--accent);
+    }
+
+    .stat-card.occupied::before {
+      background: var(--accent2);
+    }
+
+    .stat-card.reserved::before {
+      background: var(--warn);
+    }
+
+    .stat-card.total::before {
+      background: var(--muted);
+    }
+
+    .stat-num {
+      font-family: var(--mono);
+      font-size: 36px;
+      font-weight: 700;
+      line-height: 1;
+    }
+
+    .stat-label {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 6px;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+    }
+
+    .stat-card.vacant .stat-num {
+      color: var(--accent);
+    }
+
+    .stat-card.occupied .stat-num {
+      color: var(--accent2);
+    }
+
+    .stat-card.reserved .stat-num {
+      color: var(--warn);
+    }
+
+    /* ── 車位地圖 ────────────────────────────── */
+    .zone-container {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .zone-group {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--r);
+      padding: 20px;
+    }
+
+    .zone-header {
+      font-family: var(--mono);
+      font-size: 13px;
+      color: var(--muted);
+      margin-bottom: 14px;
+      letter-spacing: 2px;
+    }
+
+    .spots-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(80px, 1fr));
+      gap: 8px;
+    }
+
+    .spot {
+      border-radius: 8px;
+      padding: 10px 6px;
+      text-align: center;
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: all .2s;
+      font-size: 11px;
+    }
+
+    .spot-id {
+      font-family: var(--mono);
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .spot-status {
+      font-size: 10px;
+      margin-top: 2px;
+    }
+
+    .spot.vacant {
+      background: rgba(0, 212, 170, .12);
+      border-color: rgba(0, 212, 170, .3);
+      color: var(--accent);
+    }
+
+    .spot.occupied {
+      background: rgba(255, 107, 53, .12);
+      border-color: rgba(255, 107, 53, .3);
+      color: var(--accent2);
+    }
+
+    .spot.reserved {
+      background: rgba(240, 192, 64, .12);
+      border-color: rgba(240, 192, 64, .3);
+      color: var(--warn);
+    }
+
+    .spot.maintenance {
+      background: rgba(125, 133, 144, .1);
+      border-color: var(--border);
+      color: var(--muted);
+    }
+
+    .spot:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, .3);
+    }
+
+    /* ── 卡片通用 ────────────────────────────── */
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--r);
+      padding: 24px;
+      margin-bottom: 20px;
+    }
+
+    .card-title {
+      font-size: 14px;
+      font-weight: 700;
+      margin-bottom: 16px;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+
+    /* ── 表單 ────────────────────────────────── */
+    .form-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .form-group label {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .form-group input,
+    .form-group select {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      color: var(--text);
+      padding: 9px 12px;
+      font-family: var(--sans);
+      font-size: 14px;
+      outline: none;
+      transition: border-color .2s;
+    }
+
+    .form-group input:focus,
+    .form-group select:focus {
+      border-color: var(--accent);
+    }
+
+    /* ── 按鈕 ────────────────────────────────── */
+    .btn {
+      padding: 9px 20px;
+      border-radius: 6px;
+      border: none;
+      cursor: pointer;
+      font-family: var(--sans);
+      font-size: 14px;
+      font-weight: 600;
+      transition: all .2s;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #000;
+    }
+
+    .btn-primary:hover {
+      opacity: .85;
+    }
+
+    .btn-danger {
+      background: var(--danger);
+      color: #fff;
+    }
+
+    .btn-warn {
+      background: var(--warn);
+      color: #000;
+    }
+
+    .btn-ghost {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+
+    .btn-ghost:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .btn:disabled {
+      opacity: .4;
+      cursor: not-allowed;
+    }
+
+    /* ── 結果框 ──────────────────────────────── */
+    .result-box {
+      margin-top: 14px;
+      padding: 14px;
+      border-radius: 8px;
+      font-family: var(--mono);
+      font-size: 12px;
+      line-height: 1.7;
+      white-space: pre-wrap;
+      display: none;
+    }
+
+    .result-box.ok {
+      background: rgba(0, 212, 170, .1);
+      border: 1px solid rgba(0, 212, 170, .3);
+      color: var(--accent);
+    }
+
+    .result-box.error {
+      background: rgba(248, 81, 73, .1);
+      border: 1px solid rgba(248, 81, 73, .3);
+      color: var(--danger);
+    }
+
+    .result-box.show {
+      display: block;
+    }
+
+    /* ── 表格 ────────────────────────────────── */
+    .table-wrap {
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+
+    thead tr {
+      background: var(--surface);
+    }
+
+    th {
+      padding: 10px 14px;
+      text-align: left;
+      font-size: 11px;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    td {
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: middle;
+    }
+
+    tr:hover td {
+      background: rgba(255, 255, 255, .02);
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 4px;
+      font-size: 11px;
+      font-family: var(--mono);
+    }
+
+    .badge-vacant {
+      background: rgba(0, 212, 170, .15);
+      color: var(--accent);
+    }
+
+    .badge-occupied {
+      background: rgba(255, 107, 53, .15);
+      color: var(--accent2);
+    }
+
+    .badge-reserved {
+      background: rgba(240, 192, 64, .15);
+      color: var(--warn);
+    }
+
+    .badge-maintenance {
+      background: rgba(125, 133, 144, .15);
+      color: var(--muted);
+    }
+
+    /* ── 流程步驟 ────────────────────────────── */
+    .flow-steps {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 20px;
+      flex-wrap: wrap;
+    }
+
+    .step-btn {
+      padding: 8px 16px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--muted);
+      cursor: pointer;
+      font-size: 12px;
+      font-family: var(--mono);
+      transition: all .2s;
+    }
+
+    .step-btn.active {
+      border-color: var(--accent);
+      color: var(--accent);
+      background: rgba(0, 212, 170, .08);
+    }
+
+    /* ── 折疊步驟面板 ────────────────────────── */
+    .step-panel {
+      display: none;
+    }
+
+    .step-panel.active {
+      display: block;
+    }
+
+    /* ── 兩欄佈局 ────────────────────────────── */
+    .two-col {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+    }
+
+    @media (max-width: 900px) {
+      .sidebar {
+        display: none;
+      }
+
+      .stats-row {
+        grid-template-columns: 1fr 1fr;
+      }
+
+      .two-col {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* ── 載入動畫 ────────────────────────────── */
+    .spinner {
+      display: inline-block;
+      width: 14px;
+      height: 14px;
+      border: 2px solid var(--border);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin .6s linear infinite;
+      vertical-align: middle;
+      margin-right: 6px;
+    }
+
+    @keyframes spin {
+      to {
+        transform: rotate(360deg);
+      }
+    }
+
+    /* ── Toast ───────────────────────────────── */
+    #toast {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px 20px;
+      font-size: 13px;
+      z-index: 999;
+      opacity: 0;
+      transform: translateY(10px);
+      transition: all .3s;
+      pointer-events: none;
+    }
+
+    #toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    #toast.ok {
+      border-left: 3px solid var(--accent);
+    }
+
+    #toast.err {
+      border-left: 3px solid var(--danger);
+    }
+  </style>
+</head>
+
+<body>
+
+  <div class="layout">
+
+    <!-- ── 側欄 ───────────────────────────────────── -->
+    <nav class="sidebar">
+      <div class="logo">
+        <div class="logo-icon">🚗</div>
+        <div class="logo-text">SMART PARKING</div>
+      </div>
+      <div class="nav-item active" onclick="showPage('dashboard')">
+        <span class="nav-icon">📊</span> 即時儀表板
+      </div>
+      <div class="nav-item" onclick="showPage('entry-exit')">
+        <span class="nav-icon">🚦</span> 進出場管理
+      </div>
+      <div class="nav-item" onclick="showPage('billing')">
+        <span class="nav-icon">💳</span> 繳費 & 折抵
+      </div>
+      <div class="nav-item" onclick="showPage('find')">
+        <span class="nav-icon">🔍</span> 反向尋車
+      </div>
+      <div class="nav-item" onclick="showPage('history')">
+        <span class="nav-icon">📋</span> 歷史紀錄
+      </div>
+      <div class="nav-item" onclick="showPage('members')">
+        <span class="nav-icon">👤</span> 會員管理
+      </div>
+      <div class="nav-item" onclick="showPage('admin')">
+        <span class="nav-icon">⚙️</span> 管理員
+      </div>
+    </nav>
+
+    <!-- ── 主內容 ─────────────────────────────────── -->
+    <div class="main">
+      <div class="topbar">
+        <div class="page-title" id="pageTitle">即時儀表板</div>
+        <button class="refresh-btn" onclick="refreshCurrent()">↻ 重新整理</button>
+      </div>
+      <div class="content">
+
+        <!-- ── 儀表板 ─────────────────────────────── -->
+        <div id="page-dashboard" class="page active">
+          <div class="stats-row">
+            <div class="stat-card total">
+              <div class="stat-num" id="stat-total">—</div>
+              <div class="stat-label">總車位</div>
+            </div>
+            <div class="stat-card vacant">
+              <div class="stat-num" id="stat-vacant">—</div>
+              <div class="stat-label">空車位</div>
+            </div>
+            <div class="stat-card occupied">
+              <div class="stat-num" id="stat-occupied">—</div>
+              <div class="stat-label">已佔用</div>
+            </div>
+            <div class="stat-card reserved">
+              <div class="stat-num" id="stat-reserved">—</div>
+              <div class="stat-label">保留 / 維修</div>
+            </div>
+          </div>
+          <div class="zone-container" id="spotMap">
+            <div style="color:var(--muted);font-size:13px;padding:20px;">載入中...</div>
+          </div>
+        </div>
+
+        <!-- ── 進出場 ──────────────────────────────── -->
+        <div id="page-entry-exit" class="page">
+          <div class="flow-steps">
+            <div class="step-btn active" onclick="switchStep('s1',this)">① 入場閘門</div>
+            <div class="step-btn" onclick="switchStep('s2',this)">② 停入車位</div>
+            <div class="step-btn" onclick="switchStep('s3',this)">③ 離開車位</div>
+            <div class="step-btn" onclick="switchStep('s4',this)">④ 出口放行</div>
+          </div>
+
+          <div id="s1" class="step-panel active card">
+            <div class="card-title">① 車輛進場（閘門攝影機辨識）</div>
+            <div class="form-group" style="max-width:280px">
+              <label>車牌號碼</label>
+              <input id="e1-plate" placeholder="例：ABC-1234" oninput="this.value=this.value.toUpperCase()">
+            </div>
+            <button class="btn btn-primary" style="margin-top:12px" onclick="doEntry()">確認進場</button>
+            <div class="result-box" id="r-entry"></div>
+          </div>
+
+          <div id="s2" class="step-panel card">
+            <div class="card-title">② 車停妥－車位攝影機綁定</div>
+            <div class="form-row">
+              <div class="form-group">
+                <label>車牌號碼</label>
+                <input id="e2-plate" placeholder="ABC-1234" oninput="this.value=this.value.toUpperCase()">
+              </div>
+              <div class="form-group">
+                <label>車位編號</label>
+                <input id="e2-spot" placeholder="A001">
+              </div>
+            </div>
+            <button class="btn btn-primary" onclick="doSpotEnter()">綁定車位</button>
+            <div class="result-box" id="r-spot-enter"></div>
+          </div>
+
+          <div id="s3" class="step-panel card">
+            <div class="card-title">③ 車輛離開車格（但尚未出場）</div>
+            <div class="form-group" style="max-width:280px">
+              <label>車位編號</label>
+              <input id="e3-spot" placeholder="A001">
+            </div>
+            <button class="btn btn-warn" style="margin-top:12px" onclick="doSpotLeave()">釋放車位</button>
+            <div class="result-box" id="r-spot-leave"></div>
+          </div>
+
+          <div id="s4" class="step-panel card">
+            <div class="card-title">④ 出口閘門放行</div>
+            <div class="form-group" style="max-width:280px">
+              <label>車牌號碼</label>
+              <input id="e4-plate" placeholder="ABC-1234" oninput="this.value=this.value.toUpperCase()">
+            </div>
+            <button class="btn btn-danger" style="margin-top:12px" onclick="doExit()">確認出場</button>
+            <div class="result-box" id="r-exit"></div>
+          </div>
+        </div>
+
+        <!-- ── 繳費 & 折抵 ─────────────────────────── -->
+        <div id="page-billing" class="page">
+          <div class="two-col">
+            <div class="card">
+              <div class="card-title">計費預覽</div>
+              <div class="form-group">
+                <label>車牌號碼</label>
+                <input id="b-plate" placeholder="ABC-1234" oninput="this.value=this.value.toUpperCase()">
+              </div>
+              <button class="btn btn-ghost" style="margin-top:10px" onclick="getRecordNow()">查詢當前紀錄</button>
+              <div class="result-box" id="r-record-now"></div>
+              <div id="billing-detail" style="display:none;margin-top:14px">
+                <div style="font-size:12px;color:var(--muted);margin-bottom:8px">紀錄編號：<span id="bd-rid"
+                    style="color:var(--accent);font-family:var(--mono)"></span></div>
+                <button class="btn btn-primary" onclick="getBilling()">計算費用</button>
+                <div class="result-box" id="r-billing"></div>
+                <div id="pay-area" style="display:none;margin-top:14px">
+                  <div class="form-group">
+                    <label>實收金額（元）</label>
+                    <input id="b-amount" type="number" min="0" step="1">
+                  </div>
+                  <button class="btn btn-primary" style="margin-top:10px" onclick="doPay()">確認繳費</button>
+                  <div class="result-box" id="r-pay"></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-title">消費折抵</div>
+              <div class="form-group">
+                <label>車牌號碼</label>
+                <input id="d-plate" placeholder="ABC-1234" oninput="this.value=this.value.toUpperCase()">
+              </div>
+              <div class="form-group" style="margin-top:10px">
+                <label>折抵金額（元）</label>
+                <input id="d-amount" type="number" min="1" step="1" placeholder="50">
+              </div>
+              <div class="form-group" style="margin-top:10px">
+                <label>會員編號（選填）</label>
+                <input id="d-member" placeholder="M001">
+              </div>
+              <button class="btn btn-primary" style="margin-top:14px" onclick="doDiscount()">新增折抵</button>
+              <div class="result-box" id="r-discount"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ── 反向尋車 ────────────────────────────── -->
+        <div id="page-find" class="page">
+          <div class="card" style="max-width:520px">
+            <div class="card-title">🔍 Kiosk 反向尋車</div>
+            <div class="form-group">
+              <label>請輸入車牌號碼</label>
+              <input id="f-plate" placeholder="ABC-1234" style="font-size:18px;padding:12px"
+                oninput="this.value=this.value.toUpperCase()" onkeydown="if(event.key==='Enter')doFind()">
+            </div>
+            <button class="btn btn-primary" style="margin-top:14px;padding:12px 28px;font-size:15px"
+              onclick="doFind()">🔍 尋找愛車</button>
+            <div class="result-box" id="r-find"></div>
+            <div id="find-result-card"
+              style="display:none;margin-top:14px;background:rgba(0,212,170,.08);border:1px solid rgba(0,212,170,.3);border-radius:8px;padding:20px">
+              <div style="font-size:12px;color:var(--muted)">您的車輛停放於</div>
+              <div style="font-size:32px;font-family:var(--mono);color:var(--accent);margin:8px 0" id="fr-spot"></div>
+              <div style="font-size:14px;color:var(--text)">樓層：<span id="fr-floor"></span>　區域：<span id="fr-zone"></span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ── 歷史紀錄 ────────────────────────────── -->
+        <div id="page-history" class="page">
+          <div class="card">
+            <div class="card-title">歷史停車紀錄查詢</div>
+            <div style="display:flex;gap:10px;align-items:flex-end">
+              <div class="form-group" style="flex:1;max-width:300px">
+                <label>車牌號碼</label>
+                <input id="h-plate" placeholder="ABC-1234" oninput="this.value=this.value.toUpperCase()">
+              </div>
+              <button class="btn btn-primary" onclick="doHistory()">查詢</button>
+            </div>
+          </div>
+          <div class="card">
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>紀錄編號</th>
+                    <th>車位</th>
+                    <th>入場時間</th>
+                    <th>出場時間</th>
+                    <th>繳費時間</th>
+                    <th>費率(元/時)</th>
+                    <th>實收費用</th>
+                  </tr>
+                </thead>
+                <tbody id="history-tbody">
+                  <tr>
+                    <td colspan="7" style="text-align:center;color:var(--muted)">請輸入車牌查詢</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- ── 會員管理 ────────────────────────────── -->
+        <div id="page-members" class="page">
+          <div class="two-col">
+            <div class="card">
+              <div class="card-title">新增會員</div>
+              <div class="form-group">
+                <label>會員編號</label>
+                <input id="m-id" placeholder="M004">
+              </div>
+              <div class="form-group" style="margin-top:10px">
+                <label>姓名</label>
+                <input id="m-name" placeholder="王小明">
+              </div>
+              <div class="form-group" style="margin-top:10px">
+                <label>電話（唯一）</label>
+                <input id="m-phone" placeholder="0912-345678">
+              </div>
+              <div class="form-group" style="margin-top:10px">
+                <label>電子郵件（選填）</label>
+                <input id="m-email" placeholder="example@mail.com">
+              </div>
+              <button class="btn btn-primary" style="margin-top:14px" onclick="doCreateMember()">建立會員</button>
+              <div class="result-box" id="r-member"></div>
+            </div>
+            <div class="card">
+              <div class="card-title">查詢會員在場車輛</div>
+              <div class="form-group">
+                <label>會員編號</label>
+                <input id="mv-id" placeholder="M001">
+              </div>
+              <button class="btn btn-ghost" style="margin-top:10px" onclick="doMemberVehicles()">查詢</button>
+              <div class="result-box" id="r-member-vehicles"></div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-title">全部會員</div>
+            <button class="btn btn-ghost" style="margin-bottom:14px" onclick="loadMembers()">載入列表</button>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>會員編號</th>
+                    <th>姓名</th>
+                    <th>電話</th>
+                    <th>Email</th>
+                    <th>加入時間</th>
+                  </tr>
+                </thead>
+                <tbody id="members-tbody">
+                  <tr>
+                    <td colspan="5" style="text-align:center;color:var(--muted)">點選「載入列表」</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- ── 管理員 ──────────────────────────────── -->
+        <div id="page-admin" class="page">
+          <div class="two-col">
+            <div class="card">
+              <div class="card-title">修改車位狀態</div>
+              <div class="form-group">
+                <label>車位編號</label>
+                <input id="a-spot" placeholder="B003">
+              </div>
+              <div class="form-group" style="margin-top:10px">
+                <label>新狀態</label>
+                <select id="a-status">
+                  <option value="vacant">vacant（空）</option>
+                  <option value="occupied">occupied（佔用）</option>
+                  <option value="reserved">reserved（保留）</option>
+                  <option value="maintenance">maintenance（維修）</option>
+                </select>
+              </div>
+              <button class="btn btn-warn" style="margin-top:14px" onclick="doSpotStatus()">更新狀態</button>
+              <div class="result-box" id="r-spot-status"></div>
+            </div>
+            <div class="card">
+              <div class="card-title">所有停車紀錄（最近 200 筆）</div>
+              <button class="btn btn-ghost" style="margin-bottom:14px" onclick="loadAllRecords()">載入紀錄</button>
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>ID</th>
+                      <th>車牌</th>
+                      <th>車位</th>
+                      <th>入場</th>
+                      <th>繳費</th>
+                      <th>出場</th>
+                      <th>費用</th>
+                    </tr>
+                  </thead>
+                  <tbody id="records-tbody">
+                    <tr>
+                      <td colspan="7" style="text-align:center;color:var(--muted)">點選「載入紀錄」</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div><!-- .content -->
+    </div><!-- .main -->
+  </div><!-- .layout -->
+
+  <div id="toast"></div>
+
+  <script>
+    // ── 設定 ───────────────────────────────────────────────
+    const API = '';  // 同源，後端 server.js 提供靜態檔案
+
+    // ── 頁面切換 ────────────────────────────────────────────
+    let currentPage = 'dashboard';
+    function showPage(name) {
+      document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+      document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+      document.getElementById('page-' + name).classList.add('active');
+      event.currentTarget.classList.add('active');
+      const titles = {
+        dashboard: '即時儀表板', 'entry-exit': '進出場管理',
+        billing: '繳費 & 折抵', find: '反向尋車',
+        history: '歷史紀錄', members: '會員管理', admin: '管理員'
+      };
+      document.getElementById('pageTitle').textContent = titles[name] || name;
+      currentPage = name;
+      if (name === 'dashboard') loadDashboard();
+    }
+
+    function refreshCurrent() { if (currentPage === 'dashboard') loadDashboard(); }
+
+    // ── 步驟切換 ────────────────────────────────────────────
+    function switchStep(id, el) {
+      document.querySelectorAll('.step-panel').forEach(p => p.classList.remove('active'));
+      document.querySelectorAll('.step-btn').forEach(b => b.classList.remove('active'));
+      document.getElementById(id).classList.add('active');
+      el.classList.add('active');
+    }
+
+    // ── Toast ───────────────────────────────────────────────
+    function toast(msg, ok = true) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.className = 'show ' + (ok ? 'ok' : 'err');
+      setTimeout(() => t.className = '', 3000);
+    }
+
+    // ── API 呼叫工具 ────────────────────────────────────────
+    async function apiFetch(method, path, body) {
+      const opts = { method, headers: { 'Content-Type': 'application/json' } };
+      if (body) opts.body = JSON.stringify(body);
+      const res = await fetch(API + path, opts);
+      return res.json();
+    }
+
+    function showResult(id, data, isOk) {
+      const el = document.getElementById(id);
+      el.className = 'result-box show ' + (isOk ? 'ok' : 'error');
+      el.textContent = JSON.stringify(data, null, 2);
+    }
+
+    // ── 儀表板 ─────────────────────────────────────────────
+    async function loadDashboard() {
+      // 統計
+      const s = await apiFetch('GET', '/api/stats');
+      if (s.ok) {
+        document.getElementById('stat-total').textContent = s.data.total;
+        document.getElementById('stat-vacant').textContent = s.data.vacant;
+        document.getElementById('stat-occupied').textContent = s.data.occupied;
+        document.getElementById('stat-reserved').textContent =
+          (Number(s.data.reserved) + Number(s.data.maintenance));
+      }
+      // 車位地圖
+      const sp = await apiFetch('GET', '/api/spots');
+      if (!sp.ok) return;
+      // 依 zone + floor 分組
+      const groups = {};
+      sp.data.forEach(s => {
+        const k = `${s.zone} 區 / ${s.floor}`;
+        if (!groups[k]) groups[k] = [];
+        groups[k].push(s);
+      });
+      const map = document.getElementById('spotMap');
+      map.innerHTML = Object.entries(groups).map(([k, spots]) => `
+    <div class="zone-group">
+      <div class="zone-header">🅿 ${k}</div>
+      <div class="spots-grid">
+        ${spots.map(s => `
+          <div class="spot ${s.status}" title="${s.occupant || '空位'}">
+            <div class="spot-id">${s.spot_id}</div>
+            <div class="spot-status">${s.status === 'vacant' ? '空位' :
+          s.status === 'occupied' ? (s.occupant || '佔用') :
+            s.status === 'reserved' ? '保留' : '維修'
+        }</div>
+          </div>
+        `).join('')}
+      </div>
+    </div>
+  `).join('');
+    }
+
+    // ── 進出場 ─────────────────────────────────────────────
+    async function doEntry() {
+      const plate = document.getElementById('e1-plate').value.trim();
+      if (!plate) return toast('請輸入車牌', false);
+      const r = await apiFetch('POST', '/api/entry', { plate });
+      showResult('r-entry', r.data || r, r.ok);
+      if (r.ok) toast(`✅ ${plate} 進場成功，紀錄 #${r.data?.record_id}`);
+      else toast('進場失敗', false);
+    }
+
+    async function doSpotEnter() {
+      const plate = document.getElementById('e2-plate').value.trim();
+      const spot_id = document.getElementById('e2-spot').value.trim().toUpperCase();
+      if (!plate || !spot_id) return toast('請填寫完整', false);
+      const r = await apiFetch('POST', '/api/spot-enter', { plate, spot_id });
+      showResult('r-spot-enter', r.data || r, r.ok);
+      if (r.ok) { toast(`✅ ${plate} 已綁定車位 ${spot_id}`); loadDashboard(); }
+      else toast('綁定失敗', false);
+    }
+
+    async function doSpotLeave() {
+      const spot_id = document.getElementById('e3-spot').value.trim().toUpperCase();
+      if (!spot_id) return toast('請填寫車位', false);
+      const r = await apiFetch('POST', '/api/spot-leave', { spot_id });
+      showResult('r-spot-leave', r.data || r, r.ok);
+      if (r.ok) { toast(`✅ 車位 ${spot_id} 已釋放`); loadDashboard(); }
+    }
+
+    async function doExit() {
+      const plate = document.getElementById('e4-plate').value.trim();
+      if (!plate) return toast('請輸入車牌', false);
+      const r = await apiFetch('POST', '/api/exit', { plate });
+      showResult('r-exit', r.data || r, r.ok);
+      if (r.ok) toast(`✅ ${plate} 出場完成`);
+      else toast(r.data?.status_code || '出場失敗', false);
+      loadDashboard();
+    }
+
+    // ── 繳費 & 折抵 ─────────────────────────────────────────
+    let currentRecordId = null;
+    async function getRecordNow() {
+      const plate = document.getElementById('b-plate').value.trim();
+      if (!plate) return toast('請輸入車牌', false);
+      const r = await apiFetch('GET', `/api/record/now/${plate}`);
+      showResult('r-record-now', r.data || r, r.ok && r.data);
+      if (r.ok && r.data) {
+        currentRecordId = r.data.record_id;
+        document.getElementById('bd-rid').textContent = currentRecordId;
+        document.getElementById('billing-detail').style.display = 'block';
+      } else {
+        document.getElementById('billing-detail').style.display = 'none';
+        toast('查無在場紀錄', false);
+      }
+    }
+
+    async function getBilling() {
+      if (!currentRecordId) return;
+      const r = await apiFetch('GET', `/api/billing/${currentRecordId}`);
+      showResult('r-billing', r.data || r, r.ok);
+      if (r.ok && r.data) {
+        document.getElementById('b-amount').value = r.data.estimated_fee;
+        document.getElementById('pay-area').style.display = 'block';
+      }
+    }
+
+    async function doPay() {
+      // 1. 取得輸入值
+      const amount = parseFloat(document.getElementById('b-amount').value);
+
+      // 假設你有這些變數來儲存當前紀錄的狀態
+      // const expectedAmount = 1000; // 應繳金額
+      // const isAlreadyPaid = false; // 是否已繳費過
+
+      // --- 【新增】資料與狀態驗證 ---
+
+      // 檢查 A：基本資料是否遺失
+      if (!currentRecordId || isNaN(amount)) {
+        return toast('資料不完整，請確認輸入', false);
+      }
+
+      // 檢查 B：金額合理性 (不能是 0 或負數)
+      if (amount < 0) {
+        return toast('繳費金額必須大於 0', false);
+      }
+
+      // 檢查 C：金額是否符合規定 (視你的業務邏輯而定)
+      /*
+      if (amount !== expectedAmount) {
+        return toast(`金額錯誤，應繳金額為 $${expectedAmount}`, false);
+      }
+      */
+
+      // 檢查 D：是否重複繳費 (需配合畫面狀態管理)
+      /*
+      if (isAlreadyPaid) {
+        return toast('此紀錄已完成繳費，請勿重複操作', false);
+      }
+      */
+
+      // --- 驗證通過，準備發送請求 ---
+
+      // 【新增】防止連續點擊 (防手抖機制)
+      // 實務上通常會在這裡把「確認繳費」的按鈕設為 disabled
+      // document.getElementById('pay-btn').disabled = true;
+
+      try {
+        const r = await apiFetch('POST', '/api/pay', { record_id: currentRecordId, amount });
+
+        // 檢查是否為「已繳費」的狀態碼
+        const statusCode = r.data?.status_code || r.status_code;
+        if (statusCode === 'RECORD_NOT_FOUND_OR_ALREADY_PAID') {
+          showResult('r-pay', { status: '此紀錄已繳費完成，無需重複繳費' }, false);
+          toast('此紀錄已繳費完成', false);
+          return;
+        }
+
+        showResult('r-pay', r.data || r, r.ok);
+
+        if (r.ok) {
+          toast(`✅ 繳費 $${amount} 成功`);
+          // 成功後，記得更新前端狀態，防止使用者停留在同一頁再次點擊
+          // isAlreadyPaid = true;
+        } else {
+          // 處理後端阻擋的錯誤 (例如後端檢查到已繳費)
+          toast(`❌ 繳費失敗：${r.error_message || '資料異常'}`, false);
+        }
+      } catch (error) {
+        toast('網路異常，請稍後再試', false);
+      } finally {
+        // 請求結束，恢復按鈕狀態
+        // document.getElementById('pay-btn').disabled = false;
+      }
+    }
+
+    async function doDiscount() {
+      const plate = document.getElementById('d-plate').value.trim();
+      const amount = parseFloat(document.getElementById('d-amount').value);
+      const member_id = document.getElementById('d-member').value.trim() || null;
+      if (!plate || isNaN(amount)) return toast('請填寫完整', false);
+      const r = await apiFetch('POST', '/api/discount', { plate, amount, member_id });
+      showResult('r-discount', r.data || r, r.ok);
+      if (r.ok) toast(`✅ 折抵 $${amount} 已建立`);
+      else toast(r.data?.status_code || '折抵失敗', false);
+    }
+
+    // ── 反向尋車 ────────────────────────────────────────────
+    async function doFind() {
+      const plate = document.getElementById('f-plate').value.trim();
+      if (!plate) return toast('請輸入車牌', false);
+      const r = await apiFetch('GET', `/api/find/${plate}`);
+      const found = r.ok && r.data && r.data.length > 0;
+      const card = document.getElementById('find-result-card');
+      if (found) {
+        const spot = r.data[0];
+        document.getElementById('fr-spot').textContent = spot.spot_id;
+        document.getElementById('fr-floor').textContent = spot.floor;
+        document.getElementById('fr-zone').textContent = spot.zone;
+        card.style.display = 'block';
+        document.getElementById('r-find').className = 'result-box';
+      } else {
+        card.style.display = 'none';
+        showResult('r-find', { message: '找不到車輛，可能尚未停入車格或已離場' }, false);
+        toast('找不到車輛', false);
+      }
+    }
+
+    // ── 歷史紀錄 ────────────────────────────────────────────
+    async function doHistory() {
+      const plate = document.getElementById('h-plate').value.trim();
+      if (!plate) return toast('請輸入車牌', false);
+      const r = await apiFetch('GET', `/api/history/${plate}`);
+      const tbody = document.getElementById('history-tbody');
+      if (!r.ok || !r.data.length) {
+        tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:var(--muted)">無歷史紀錄</td></tr>';
+        return toast('無資料', false);
+      }
+      tbody.innerHTML = r.data.map(row => `
+    <tr>
+      <td style="font-family:var(--mono)">#${row.record_id}</td>
+      <td>${row.spot_id || '—'}</td>
+      <td>${fmtDT(row.start_time)}</td>
+      <td>${fmtDT(row.end_time)}</td>
+      <td>${fmtDT(row.pay_time)}</td>
+      <td style="font-family:var(--mono)">$${row.rate}</td>
+      <td style="font-family:var(--mono);color:var(--accent)">$${row.fee}</td>
+    </tr>
+  `).join('');
+    }
+
+    // ── 會員 ───────────────────────────────────────────────
+    async function doCreateMember() {
+      const member_id = document.getElementById('m-id').value.trim();
+      const name = document.getElementById('m-name').value.trim();
+      const phone = document.getElementById('m-phone').value.trim();
+      const email = document.getElementById('m-email').value.trim() || null;
+      if (!member_id || !name || !phone) return toast('請填寫必填欄位', false);
+      const r = await apiFetch('POST', '/api/member', { member_id, name, phone, email });
+      showResult('r-member', r.data || r, r.ok);
+      if (r.ok) toast('✅ 會員建立成功');
+      else toast(r.data?.status_code || '建立失敗', false);
+    }
+
+    async function doMemberVehicles() {
+      const id = document.getElementById('mv-id').value.trim();
+      if (!id) return toast('請輸入會員編號', false);
+      const r = await apiFetch('GET', `/api/member/${id}/vehicles`);
+      showResult('r-member-vehicles', r.data || r, r.ok);
+    }
+
+    async function loadMembers() {
+      const r = await apiFetch('GET', '/api/members');
+      const tbody = document.getElementById('members-tbody');
+      if (!r.ok || !r.data.length) {
+        tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--muted)">無資料</td></tr>';
+        return;
+      }
+      tbody.innerHTML = r.data.map(m => `
+    <tr>
+      <td style="font-family:var(--mono)">${m.member_id}</td>
+      <td>${m.name}</td>
+      <td>${m.phone}</td>
+      <td style="color:var(--muted)">${m.email || '—'}</td>
+      <td style="color:var(--muted)">${fmtDT(m.created_at)}</td>
+    </tr>
+  `).join('');
+    }
+
+    // ── 管理員 ─────────────────────────────────────────────
+    async function doSpotStatus() {
+      const spot_id = document.getElementById('a-spot').value.trim().toUpperCase();
+      const status = document.getElementById('a-status').value;
+      if (!spot_id) return toast('請輸入車位編號', false);
+      const r = await apiFetch('PATCH', `/api/spot/${spot_id}/status`, { status });
+      showResult('r-spot-status', r.data || r, r.ok);
+      if (r.ok) { toast(`✅ ${spot_id} 已更新為 ${status}`); loadDashboard(); }
+    }
+
+    async function loadAllRecords() {
+      const r = await apiFetch('GET', '/api/records');
+      const tbody = document.getElementById('records-tbody');
+      if (!r.ok || !r.data.length) {
+        tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:var(--muted)">無資料</td></tr>';
+        return;
+      }
+      tbody.innerHTML = r.data.map(row => `
+    <tr>
+      <td style="font-family:var(--mono)">#${row.record_id}</td>
+      <td style="font-family:var(--mono)">${row.license_plate}</td>
+      <td>${row.spot_id || '—'}</td>
+      <td>${fmtDT(row.start_time)}</td>
+      <td>${fmtDT(row.pay_time)}</td>
+      <td>${fmtDT(row.end_time)}</td>
+      <td style="font-family:var(--mono);color:${row.end_time ? 'var(--accent)' : 'var(--muted)'}">
+        ${row.end_time ? '$' + row.fee : '在場'}
+      </td>
+    </tr>
+  `).join('');
+    }
+
+    // ── 工具 ───────────────────────────────────────────────
+    function fmtDT(dt) {
+      if (!dt) return '<span style="color:var(--muted)">—</span>';
+      const d = new Date(dt);
+      return d.toLocaleString('zh-TW', { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' });
+    }
+
+    // ── 初始化 ─────────────────────────────────────────────
+    loadDashboard();
+    setInterval(loadDashboard, 30000);  // 每 30 秒自動刷新儀表板
+  </script>
+</body>
+
+</html>
